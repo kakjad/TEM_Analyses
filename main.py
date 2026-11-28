@@ -14,7 +14,7 @@ HOW TO USE
 
 You normally only edit the two sections at the top. To use one analysis in your
 own script instead, see the HOW TO USE block at the top of its module
-(e.g. saed/zone_axis.py or eels/thickness.py).
+(e.g. tem_analyses/saed/zone_axis.py or tem_analyses/eels/thickness.py).
 """
 
 from pathlib import Path
@@ -69,7 +69,7 @@ DARK_FIELD_RADIUS = 0.8
 
 # --- PED orientation map: ASTAR .ang or .res, or EDAX OIM .oim -------------------------
 PED_FILE = Path(r"C:\path\to\your\map.ang")    # .res: use the "_Edited.res" if there is one
-PED_DATASET = None                       # .oim: which map (see file_readers.oim.list_oim_datasets)
+PED_DATASET = None                       # .oim: which map (see tem_analyses.file_readers.oim.list_oim_datasets)
 PED_PHASE_SYMMETRY = None                # .oim HDF5 files only: e.g. 43 (cubic); None = from the file
 MIN_RELIABILITY = 0.15                   # points below this are "not indexed"
 PED_SURFACE_ROW = 0                      # map row where the metal (worn / peened surface) starts, for the depth profile
@@ -105,12 +105,12 @@ RUN_PNG_EXPORT = False                   # PNGs with scale bars of every image i
 import numpy as np
 import pandas as pd
 
-from file_readers.dm import read_dm
-from file_readers.emd import read_emd
-from file_readers.ser import read_ser
-from file_readers.tif import read_tif
-from file_readers.mrc import read_mrc
-from shared_figures.figures import save_image_figure
+from tem_analyses.file_readers.dm import read_dm
+from tem_analyses.file_readers.emd import read_emd
+from tem_analyses.file_readers.ser import read_ser
+from tem_analyses.file_readers.tif import read_tif
+from tem_analyses.file_readers.mrc import read_mrc
+from tem_analyses.shared_figures.figures import save_image_figure
 
 ANALYSIS_FILES = {"RUN_SAED": "SAED_FILE", "RUN_SAED_CHECKS": "SAED_FILE", "RUN_EELS_THICKNESS": "EELS_FILE",
                   "RUN_EELS_EDGES": "EELS_FILE", "RUN_EELS_DRIFT_CHECK": "EELS_FILE", "RUN_EDS_MAPS": "EDS_FILE",
@@ -166,7 +166,7 @@ def write_summary(folder, lines):
 
 
 def make_crystal_from_settings():
-    from shared_physics_modules.crystal_lattice import make_crystal, read_crystal_cif
+    from tem_analyses.shared_physics_modules.crystal_lattice import make_crystal, read_crystal_cif
     if CRYSTAL_CIF_FILE:
         return read_crystal_cif(CRYSTAL_CIF_FILE)
     alpha, beta, gamma = LATTICE_ANGLES_DEG
@@ -175,10 +175,10 @@ def make_crystal_from_settings():
 
 
 def run_saed():
-    from diffraction_calibration.calibrate_from_standard import apply_calibration_factor
-    from saed.radial_profile import radial_profile, save_radial_profile_figure
-    from saed.ring_d_spacings import ring_d_spacings
-    from saed.zone_axis import identify_zone_axis, save_indexed_pattern_figure
+    from tem_analyses.diffraction_calibration.calibrate_from_standard import apply_calibration_factor
+    from tem_analyses.saed.radial_profile import radial_profile, save_radial_profile_figure
+    from tem_analyses.saed.ring_d_spacings import ring_d_spacings
+    from tem_analyses.saed.zone_axis import identify_zone_axis, save_indexed_pattern_figure
 
     pattern = read_any(SAED_FILE, SAED_DATASET)
     if CALIBRATION_FACTOR != 1.0:
@@ -212,7 +212,7 @@ def run_saed():
 
 
 def mean_free_path_from_settings(data):
-    from eels.thickness import mean_free_path_iakoubovskii, mean_free_path_malis
+    from tem_analyses.eels.thickness import mean_free_path_iakoubovskii, mean_free_path_malis
     kv = data.metadata["voltage_kV"]
     alpha = CONVERGENCE_SEMIANGLE_MRAD or data.metadata["convergence_semiangle_mrad"]
     beta = COLLECTION_SEMIANGLE_MRAD or data.metadata["collection_semiangle_mrad"]
@@ -222,7 +222,7 @@ def mean_free_path_from_settings(data):
 
 
 def run_eels_thickness():
-    from eels.thickness import relative_thickness_log_ratio, save_thickness_map_figure, thickness_map, thickness_nm
+    from tem_analyses.eels.thickness import relative_thickness_log_ratio, save_thickness_map_figure, thickness_map, thickness_nm
     data = read_any(EELS_FILE, EELS_DATASET)
     out = output_folder(EELS_FILE)
     mean_free_path, (kv, alpha, beta) = mean_free_path_from_settings(data)
@@ -246,9 +246,9 @@ def run_eels_thickness():
 
 
 def run_eels_edges():
-    from eels.edges import edge_signal_map, edge_signal_ratio
-    from eels.zero_loss_peak import align_zero_loss_peaks, find_zero_loss_peak
-    from shared_figures.figures import save_map_figure
+    from tem_analyses.eels.edges import edge_signal_map, edge_signal_ratio
+    from tem_analyses.eels.zero_loss_peak import align_zero_loss_peaks, find_zero_loss_peak
+    from tem_analyses.shared_figures.figures import save_map_figure
     core_loss = read_any(EELS_FILE, EELS_CORE_LOSS_DATASET)
     if EELS_DATASET:                     # DualEELS: put the core loss on the true energy scale with the low-loss ZLPs
         core_loss = align_zero_loss_peaks(core_loss, zero_loss_peak_energies_eV=find_zero_loss_peak(read_any(EELS_FILE, EELS_DATASET)))
@@ -271,8 +271,8 @@ def run_eels_edges():
 
 
 def run_eds_maps():
-    from eds.cliff_lorimer import cliff_lorimer_composition
-    from eds.line_intensities import element_maps, line_intensity, save_element_maps_figure
+    from tem_analyses.eds.cliff_lorimer import cliff_lorimer_composition
+    from tem_analyses.eds.line_intensities import element_maps, line_intensity, save_element_maps_figure
     out = output_folder(EDS_FILE)
     spectrum_image = read_emd(EDS_FILE, detector="EDS (spectrum_image)", keep_on_disk=True)
     maps = element_maps(spectrum_image, EDS_LINES, elements_in_sample=EDS_ELEMENTS)
@@ -302,14 +302,14 @@ def run_eds_maps():
 
 
 def run_virtual_imaging():
-    from virtual_imaging.average_patterns import mean_diffraction_pattern
-    from virtual_imaging.virtual_images import (save_virtual_image_figure, virtual_annular_dark_field,
+    from tem_analyses.virtual_imaging.average_patterns import mean_diffraction_pattern
+    from tem_analyses.virtual_imaging.virtual_images import (save_virtual_image_figure, virtual_annular_dark_field,
                                                 virtual_bright_field, virtual_dark_field)
     if SCAN_4D_FILE.suffix.lower() == ".blo":
-        from file_readers.blo import read_blo, read_blo_stored_bright_field
+        from tem_analyses.file_readers.blo import read_blo, read_blo_stored_bright_field
         scan = read_blo(SCAN_4D_FILE)
     else:
-        from file_readers.empad import read_empad
+        from tem_analyses.file_readers.empad import read_empad
         scan = read_empad(SCAN_4D_FILE)
     out = output_folder(SCAN_4D_FILE)
     mean_pattern = mean_diffraction_pattern(scan)
@@ -334,16 +334,16 @@ def run_virtual_imaging():
 
 
 def run_ped_maps():
-    from ped_maps.ped_maps import (save_index_map_figure, save_ipf_color_key_figure, save_ipf_z_map_figure,
+    from tem_analyses.ped_maps.ped_maps import (save_index_map_figure, save_ipf_color_key_figure, save_ipf_z_map_figure,
                                    save_phase_map_figure, save_reliability_map_figure)
     if PED_FILE.suffix.lower() == ".oim":
-        from file_readers.oim import read_oim
+        from tem_analyses.file_readers.oim import read_oim
         table = read_oim(PED_FILE, dataset=PED_DATASET, min_reliability=MIN_RELIABILITY, phase_symmetry=PED_PHASE_SYMMETRY)
     elif PED_FILE.suffix.lower() == ".res":
-        from file_readers.res import read_res
+        from tem_analyses.file_readers.res import read_res
         table = read_res(PED_FILE, min_reliability=MIN_RELIABILITY)
     else:
-        from file_readers.ang import read_ang
+        from tem_analyses.file_readers.ang import read_ang
         table = read_ang(PED_FILE, min_reliability=MIN_RELIABILITY)
     out = output_folder(PED_FILE)
     saved(save_reliability_map_figure(table, out / "reliability"))
@@ -357,10 +357,10 @@ def run_ped_maps():
 
 
 def run_saed_checks():
-    from diffraction_calibration.calibrate_from_standard import apply_calibration_factor
-    from saed.holz_check import check_holz_spots, save_holz_check_figure
-    from saed.streak_check import save_streak_check_figure, streak_origin_test
-    from saed.zone_axis import identify_zone_axis
+    from tem_analyses.diffraction_calibration.calibrate_from_standard import apply_calibration_factor
+    from tem_analyses.saed.holz_check import check_holz_spots, save_holz_check_figure
+    from tem_analyses.saed.streak_check import save_streak_check_figure, streak_origin_test
+    from tem_analyses.saed.zone_axis import identify_zone_axis
     pattern = read_any(SAED_FILE, SAED_DATASET)
     if CALIBRATION_FACTOR != 1.0:
         pattern = apply_calibration_factor(pattern, CALIBRATION_FACTOR)
@@ -379,7 +379,7 @@ def run_saed_checks():
 
 
 def run_eels_drift_check():
-    from eels.drift_check import zero_loss_drift
+    from tem_analyses.eels.drift_check import zero_loss_drift
     low_loss = read_any(EELS_FILE, EELS_DATASET)
     out = output_folder(EELS_FILE)
     drift = zero_loss_drift(low_loss)
@@ -391,15 +391,15 @@ def run_eels_drift_check():
 
 
 def run_ped_depth_profile():
-    from ped_maps.grain_refinement_depth import intercept_length_vs_depth, refined_layer_depth, save_intercept_profile_figure
+    from tem_analyses.ped_maps.grain_refinement_depth import intercept_length_vs_depth, refined_layer_depth, save_intercept_profile_figure
     if PED_FILE.suffix.lower() == ".oim":
-        from file_readers.oim import read_oim
+        from tem_analyses.file_readers.oim import read_oim
         table = read_oim(PED_FILE, dataset=PED_DATASET, min_reliability=MIN_RELIABILITY, phase_symmetry=PED_PHASE_SYMMETRY)
     elif PED_FILE.suffix.lower() == ".res":
-        from file_readers.res import read_res
+        from tem_analyses.file_readers.res import read_res
         table = read_res(PED_FILE, min_reliability=MIN_RELIABILITY)
     else:
-        from file_readers.ang import read_ang
+        from tem_analyses.file_readers.ang import read_ang
         table = read_ang(PED_FILE, min_reliability=MIN_RELIABILITY)
     out = output_folder(PED_FILE)
     profile = intercept_length_vs_depth(table, PED_SURFACE_ROW, min_reliability=MIN_RELIABILITY)
@@ -413,10 +413,10 @@ def run_ped_depth_profile():
 
 
 def run_dislocation_cells():
-    from dislocation_cells.cell_size import cell_size_by_line_intercept, random_phase_check
-    from dislocation_cells.cell_walls import find_cell_walls, save_cell_walls_figure
-    from dislocation_cells.dislocation_density import density_from_cell_size
-    from dislocation_cells.wall_profiles import wall_width_and_contrast
+    from tem_analyses.dislocation_cells.cell_size import cell_size_by_line_intercept, random_phase_check
+    from tem_analyses.dislocation_cells.cell_walls import find_cell_walls, save_cell_walls_figure
+    from tem_analyses.dislocation_cells.dislocation_density import density_from_cell_size
+    from tem_analyses.dislocation_cells.wall_profiles import wall_width_and_contrast
     image = read_dm(BRIGHT_FIELD_FILE)
     out = output_folder(BRIGHT_FIELD_FILE)
     walls = find_cell_walls(image, wall_width_range_nm=WALL_WIDTH_RANGE_NM)
@@ -439,10 +439,10 @@ def run_dislocation_cells():
 def run_image_export(kind):
     out = OUTPUT_DIR / f"{IMAGE_FOLDER.name}_{kind}"
     if kind == "tif":
-        from image_export.tif_export import convert_folder_to_tif
+        from tem_analyses.image_export.tif_export import convert_folder_to_tif
         table = convert_folder_to_tif(IMAGE_FOLDER, out, mode=TIF_EXPORT_MODE, overwrite=True)
     else:
-        from image_export.png_export import convert_folder_to_png
+        from tem_analyses.image_export.png_export import convert_folder_to_png
         table = convert_folder_to_png(IMAGE_FOLDER, out, overwrite=True)
     out.mkdir(parents=True, exist_ok=True)
     table.to_csv(out / "export_log.csv", index=False)

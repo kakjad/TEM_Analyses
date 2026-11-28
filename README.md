@@ -29,30 +29,45 @@ from the code behind those papers and reproduce their published numbers from the
 
 | Format | Reader |
 |---|---|
-| Gatan DigitalMicrograph `.dm3` / `.dm4` | `file_readers/dm.py` |
-| Thermo Fisher Velox `.emd` (incl. EDS) and Berkeley `.emd` | `file_readers/emd.py` |
-| FEI / Thermo TIA `.ser` (+ `.emi`) | `file_readers/ser.py` |
-| `.tif` / `.tiff` (ImageJ, Velox exports, DigitalMicrograph exports) | `file_readers/tif.py` |
-| `.mrc` | `file_readers/mrc.py` |
-| NanoMegas ASTAR `.blo` (raw PED patterns) | `file_readers/blo.py` |
-| EMPAD 4D-STEM (`.xml` + `.raw`) | `file_readers/empad.py` |
-| NanoMegas ASTAR `.ang` (PED orientation map) | `file_readers/ang.py` |
-| NanoMegas ASTAR `.res` (PED orientation map, ASTAR's own result file; also two-phase indexings) | `file_readers/res.py` |
-| EDAX OIM project `.oim` (PED orientation map; HDF5 and older OLE2 files) | `file_readers/oim.py` |
+| Gatan DigitalMicrograph `.dm3` / `.dm4` | `tem_analyses/file_readers/dm.py` |
+| Thermo Fisher Velox `.emd` (incl. EDS) and Berkeley `.emd` | `tem_analyses/file_readers/emd.py` |
+| FEI / Thermo TIA `.ser` (+ `.emi`) | `tem_analyses/file_readers/ser.py` |
+| `.tif` / `.tiff` (ImageJ, Velox exports, DigitalMicrograph exports) | `tem_analyses/file_readers/tif.py` |
+| `.mrc` | `tem_analyses/file_readers/mrc.py` |
+| NanoMegas ASTAR `.blo` (raw PED patterns) | `tem_analyses/file_readers/blo.py` |
+| EMPAD 4D-STEM (`.xml` + `.raw`) | `tem_analyses/file_readers/empad.py` |
+| NanoMegas ASTAR `.ang` (PED orientation map) | `tem_analyses/file_readers/ang.py` |
+| NanoMegas ASTAR `.res` (PED orientation map, ASTAR's own result file; also two-phase indexings) | `tem_analyses/file_readers/res.py` |
+| EDAX OIM project `.oim` (PED orientation map; HDF5 and older OLE2 files) | `tem_analyses/file_readers/oim.py` |
 
 Each reader was checked against an independent reader or the vendor's own export
 on real data (see the top of each reader's file).
 
 ## Installation
 
-You need Python (tested with 3.12) and the packages in `requirements.txt`:
+You need Python (tested with 3.12). Install this toolkit into your Python
+environment as a package, so that its analyses can be used from any folder,
+for example from a repository for one paper:
 
 ```
-pip install -r requirements.txt
+pip install -e "C:\path\to\TEM_Analyses"
 ```
 
-In PyCharm you can instead add them one by one under
-**Settings → Project → Python Interpreter → +**.
+`-e` ("editable") links the installed package to this folder: changes made
+here, or pulled from GitHub, are used straight away without reinstalling. pip
+also installs the packages this toolkit needs (listed in `pyproject.toml`, the
+same as `requirements.txt`). In PyCharm, run the command in the **Terminal**
+tab at the bottom of the window; it uses the project's interpreter.
+
+To install straight from GitHub instead (e.g. on another computer):
+
+```
+pip install "git+https://github.com/kakjad/TEM_Analyses"
+```
+
+After installing, any script can use it, e.g.
+`from tem_analyses.file_readers.dm import read_dm`.
+`main.py` also runs without installing, from this folder.
 
 ## Quick start: run analyses with `main.py`
 
@@ -75,9 +90,9 @@ stops and tells you which one.
 Every module starts with a short **HOW TO USE** example. For instance:
 
 ```python
-from file_readers.emd import read_emd
-from shared_physics_modules.crystal_lattice import make_crystal
-from saed.zone_axis import identify_zone_axis, save_indexed_pattern_figure
+from tem_analyses.file_readers.emd import read_emd
+from tem_analyses.shared_physics_modules.crystal_lattice import make_crystal
+from tem_analyses.saed.zone_axis import identify_zone_axis, save_indexed_pattern_figure
 
 pattern = read_emd(r"C:\path\to\saed.emd", detector="Ceta")
 copper = make_crystal("Cu", a_nm=0.3615, space_group=225, atoms=[("Cu", (0, 0, 0))])
@@ -89,20 +104,22 @@ save_indexed_pattern_figure(pattern, match, "results/indexed_pattern")
 ## Repository layout
 
 ```
-main.py                   example pipeline with settings and on/off switches
-requirements.txt          packages to install
-file_readers/             one reader per file format -> one common container (TEMData)
-shared_physics_modules/   electron wavelength and crystal lattices (used by several packages)
-shared_figures/           the journal figure style and figure saving (used by every package)
-saed/ diffraction_calibration/ eels/ eds/ virtual_imaging/ ped_maps/
-haadf_layers/ dislocation_cells/ image_export/
-                          one package per analysis
+main.py                    example pipeline with settings and on/off switches
+requirements.txt           packages to install
+pyproject.toml             makes this folder installable (see Installation)
+tem_analyses/              the package itself:
+  file_readers/            one reader per file format -> one common container (TEMData)
+  shared_physics_modules/  electron wavelength and crystal lattices (used by several packages)
+  shared_figures/          the journal figure style and figure saving (used by every package)
+  saed/ diffraction_calibration/ eels/ eds/ virtual_imaging/ ped_maps/
+  haadf_layers/ dislocation_cells/ image_export/
+                           one package per analysis
 ```
 
 ## The common data container
 
 Every image, pattern, spectrum and 4D-STEM reader returns a `TEMData`
-(`file_readers/tem_data.py`): `.data` (the numbers), `.axes` (calibration of each
+(`tem_analyses/file_readers/tem_data.py`): `.data` (the numbers), `.axes` (calibration of each
 direction), `.kind` (`image`, `diffraction`, `spectrum`, `spectrum_image`,
 `4d_stem`, ...), `.metadata` (the same core settings in every reader:
 `voltage_kV`, `tem_or_stem`, `exposure_time_s`, `camera_length_mm`,
@@ -111,7 +128,7 @@ stored, unchanged). Units are converted in the readers: nm, 1/nm (= 1/d), eV, s,
 mrad. The PED readers (`.ang`, `.res`, `.oim`) return the same table as the
 [EBSD_Analyses](https://github.com/kakjad/EBSD_Analyses) toolkit, so its IPF,
 KAM, grain and boundary analyses run on PED maps unchanged. The full description
-is in `file_readers/__init__.py`.
+is in `tem_analyses/file_readers/__init__.py`.
 
 ## Important notes
 

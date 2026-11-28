@@ -1,0 +1,40 @@
+# Makes this repository an installable Python package, so other code (e.g. one repository per
+# paper) can use it from any folder:
+#     pip install -e "C:\path\to\TEM_Analyses"                      (your own copy; edits apply at once)
+#     pip install "git+https://github.com/kakjad/TEM_Analyses"       (straight from GitHub)
+# and then:  from tem_analyses.<analysis>.<module> import <function>
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tem-analyses"
+version = "0.1.0"
+description = "TEM analysis: readers, SAED, EELS, EDS, PED maps, HAADF, dislocation cells"
+readme = "README.md"
+requires-python = ">=3.10"
+license-files = ["LICENSE"]
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.11",
+    "pandas>=2.0",
+    "matplotlib>=3.8",
+    "scikit-image>=0.22",
+    "h5py>=3.9",
+    "tifffile>=2023.1",
+    "pillow>=10.0",
+    "dask>=2024.1",
+    "orix>=0.15",
+    "diffpy.structure>=3.1",
+    "olefile>=0.46",
+    "rosettasciio==0.16.0",
+    "sparse>=0.15",
+    "imagecodecs>=2023.1",
+]
+
+[project.urls]
+Repository = "https://github.com/kakjad/TEM_Analyses"
+
+[tool.setuptools.packages.find]
+include = ["tem_analyses", "tem_analyses.*"]
