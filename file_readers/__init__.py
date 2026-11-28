@@ -9,10 +9,11 @@ file_readers: open TEM files from different microscopes and programs.
     from file_readers.blo import read_blo          # NanoMegas ASTAR .blo (raw PED patterns)
     from file_readers.empad import read_empad      # EMPAD 4D-STEM (.xml + .raw)
     from file_readers.ang import read_ang          # NanoMegas ASTAR .ang (PED orientation map)
+    from file_readers.res import read_res          # NanoMegas ASTAR .res (PED orientation map, ASTAR's result file)
     from file_readers.oim import read_oim          # EDAX OIM project .oim (PED orientation map)
 
 IMAGES, PATTERNS, SPECTRA, 4D-STEM SCANS -> TEMData
-Every reader except ang/oim returns a TEMData (file_readers/tem_data.py):
+Every reader except ang/res/oim returns a TEMData (file_readers/tem_data.py):
     .data               the numbers (numpy array; a dask array with keep_on_disk=True)
     .axes               one Axis per array dimension: name, size, scale, offset, units
     .kind               what the data is, decided from the axis units:
@@ -38,8 +39,8 @@ UNITS (converted in the readers, never in analysis code)
     length nm | reciprocal space 1/nm (= 1/d, not 2 pi/d) | energy eV | time s |
     small angles mrad | tilts degrees | uncalibrated axes px
 
-ORIENTATION MAPS (ang, oim) -> the EBSD_Analyses table
-read_ang and read_oim return the same pandas table as the EBSD_Analyses toolkit, so its
+ORIENTATION MAPS (ang, res, oim) -> the EBSD_Analyses table
+read_ang, read_res and read_oim return the same pandas table as the EBSD_Analyses toolkit, so its
 packages (IPF, KAM, grains, boundaries) work on PED maps unchanged:
     phi1, PHI, phi2   Bunge Euler angles, radians
     x, y              position in µm

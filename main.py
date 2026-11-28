@@ -67,8 +67,8 @@ ANNULAR_DARK_FIELD_RADII = (3.0, 20.0)   # inner, outer
 DARK_FIELD_SPOT = None                   # (row, column) of a spot in the detector, e.g. (63.0, 86.0); None = skip
 DARK_FIELD_RADIUS = 0.8
 
-# --- PED orientation map: ASTAR .ang or EDAX OIM .oim ----------------------------------
-PED_FILE = Path(r"C:\path\to\your\map.ang")
+# --- PED orientation map: ASTAR .ang or .res, or EDAX OIM .oim -------------------------
+PED_FILE = Path(r"C:\path\to\your\map.ang")    # .res: use the "_Edited.res" if there is one
 PED_DATASET = None                       # .oim: which map (see file_readers.oim.list_oim_datasets)
 PED_PHASE_SYMMETRY = None                # .oim HDF5 files only: e.g. 43 (cubic); None = from the file
 MIN_RELIABILITY = 0.15                   # points below this are "not indexed"
@@ -339,6 +339,9 @@ def run_ped_maps():
     if PED_FILE.suffix.lower() == ".oim":
         from file_readers.oim import read_oim
         table = read_oim(PED_FILE, dataset=PED_DATASET, min_reliability=MIN_RELIABILITY, phase_symmetry=PED_PHASE_SYMMETRY)
+    elif PED_FILE.suffix.lower() == ".res":
+        from file_readers.res import read_res
+        table = read_res(PED_FILE, min_reliability=MIN_RELIABILITY)
     else:
         from file_readers.ang import read_ang
         table = read_ang(PED_FILE, min_reliability=MIN_RELIABILITY)
@@ -392,6 +395,9 @@ def run_ped_depth_profile():
     if PED_FILE.suffix.lower() == ".oim":
         from file_readers.oim import read_oim
         table = read_oim(PED_FILE, dataset=PED_DATASET, min_reliability=MIN_RELIABILITY, phase_symmetry=PED_PHASE_SYMMETRY)
+    elif PED_FILE.suffix.lower() == ".res":
+        from file_readers.res import read_res
+        table = read_res(PED_FILE, min_reliability=MIN_RELIABILITY)
     else:
         from file_readers.ang import read_ang
         table = read_ang(PED_FILE, min_reliability=MIN_RELIABILITY)

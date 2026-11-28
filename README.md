@@ -37,6 +37,7 @@ from the code behind those papers and reproduce their published numbers from the
 | NanoMegas ASTAR `.blo` (raw PED patterns) | `file_readers/blo.py` |
 | EMPAD 4D-STEM (`.xml` + `.raw`) | `file_readers/empad.py` |
 | NanoMegas ASTAR `.ang` (PED orientation map) | `file_readers/ang.py` |
+| NanoMegas ASTAR `.res` (PED orientation map, ASTAR's own result file; also two-phase indexings) | `file_readers/res.py` |
 | EDAX OIM project `.oim` (PED orientation map; HDF5 and older OLE2 files) | `file_readers/oim.py` |
 
 Each reader was checked against an independent reader or the vendor's own export
@@ -107,7 +108,7 @@ direction), `.kind` (`image`, `diffraction`, `spectrum`, `spectrum_image`,
 `voltage_kV`, `tem_or_stem`, `exposure_time_s`, `camera_length_mm`,
 `stage_alpha_tilt_deg`, ...) and `.original_metadata` (everything the vendor
 stored, unchanged). Units are converted in the readers: nm, 1/nm (= 1/d), eV, s,
-mrad. The PED readers (`.ang`, `.oim`) return the same table as the
+mrad. The PED readers (`.ang`, `.res`, `.oim`) return the same table as the
 [EBSD_Analyses](https://github.com/kakjad/EBSD_Analyses) toolkit, so its IPF,
 KAM, grain and boundary analyses run on PED maps unchanged. The full description
 is in `file_readers/__init__.py`.
@@ -128,7 +129,10 @@ is in `file_readers/__init__.py`.
   virtual bright field from them is not a true bright field; use the bright-field image
   ASTAR stores in the `.blo` instead. ASTAR's orientations are in a mirrored in-plane
   frame, so only IPF-Z (along the beam) is drawn; direction-dependent analyses are
-  deliberately not included.
+  deliberately not included. Results edited in ASTAR's software are saved as
+  `<name>_Edited.res` with changed orientations (in this dataset phi1 turned by 90° or
+  270° and 2-19 % of the points re-oriented), and `.ang` exports are made from that edited file:
+  read the `_Edited.res` when there is one.
 - **HOLZ check.** Spots that sit where higher-order Laue zone spots would be are only
   candidates; the summary says whether one small crystal tilt can also excite them.
 - **Dislocation cells.** The wall detector also counts single dislocations and particle or
