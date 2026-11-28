@@ -1,0 +1,18 @@
+# Packages used by TEM_Analyses (tested with Python 3.12 and the versions shown).
+# Install them all with:   pip install -r requirements.txt
+numpy>=2.0               # tested 2.5.5
+scipy>=1.11              # tested 1.18.1
+pandas>=2.0              # tested 3.1.1
+matplotlib>=3.8          # tested 3.11.2: all figures
+scikit-image>=0.22       # tested 0.26.0: finding diffraction spots
+h5py>=3.9                # tested 3.16.0: Berkeley .emd and EDAX .oim (HDF5) files
+tifffile>=2023.1         # tested 2026.11.26: calibrated TIFF export and reading
+pillow>=10.0             # tested 13.0.0: PNG export with scale bars
+dask>=2024.1             # tested 2026.11.0: large files read piece by piece (keep_on_disk=True)
+orix>=0.15               # tested 0.15.0: crystal symmetry and IPF colours for PED maps
+diffpy.structure>=3.1    # tested 3.5.1: space-group symmetry and .cif files
+olefile>=0.46            # tested 0.47: older EDAX .oim project files (OLE2)
+rosettasciio==0.16.0     # opens .dm3/.dm4, Velox .emd, .ser/.emi, .mrc, .tif, .blo, EMPAD; pinned (tested version)
+# not imported by the toolkit itself, but needed by the packages above:
+sparse>=0.15             # tested 0.19.3: rosettasciio needs it for Velox EDS spectrum images
+imagecodecs>=2023.1      # tested 2026.11.11: tifffile needs it for LZW-compressed TIFFs (DigitalMicrograph exports)
